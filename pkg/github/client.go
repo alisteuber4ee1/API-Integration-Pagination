@@ -29,7 +29,7 @@ func (f *IssueFetcher) FetchIssues(ctx context.Context, owner, repo string, sinc
 
 	var allIssues []*github.Issue
 	for {
-		issues, resp, err := f.client.Issues.ListByRepository(ctx, owner, repo, opt)
+		issues, resp, err := f.client.Issues.ListByRepo(ctx, owner, repo, opt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to list issues: %w", err)
 		}

@@ -20,7 +20,7 @@ func main() {
 		return
 	}
 
-	client := google_github.NewClient(nil)
+	client := google_github.NewClient(nil).WithAuthToken(token)
 	fetcher := github.NewIssueFetcher(client)
 	since := time.Now().Add(-7 * 24 * time.Hour)
 	issues, err := fetcher.FetchIssues(context.Background(), "google", "go-github", since, 10)
