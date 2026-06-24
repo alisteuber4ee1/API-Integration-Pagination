@@ -28,16 +28,47 @@ func (f *IssueFetcher) FetchIssues(ctx context.Context, owner, repo string, sinc
 	}
 
 	var allIssues []*github.Issue
+	seenIssues := make(map[string]struct{})
 	for {
-		issues, resp, err := f.client.Issues.ListByRepository(ctx, owner, repo, opt)
+		issues, resp, err := f.client.Issues.ListByRepo(ctx, owner, repo, opt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to list issues: %w", err)
 		}
-		allIssues = append(allIssues, issues...)
+		for _, issue := range issues {
+			key := issueDedupKey(issue)
+			if key == "" {
+				allIssues = append(allIssues, issue)
+				continue
+			}
+			if _, ok := seenIssues[key]; ok {
+				continue
+			}
+			seenIssues[key] = struct{}{}
+			allIssues = append(allIssues, issue)
+		}
 		if resp.NextPage == 0 {
 			break
 		}
 		opt.Page = resp.NextPage
 	}
 	return allIssues, nil
+}
+
+func issueDedupKey(issue *github.Issue) string {
+	if issue == nil {
+		return ""
+	}
+	if id := issue.GetID(); id != 0 {
+		return fmt.Sprintf("id:%d", id)
+	}
+	if nodeID := issue.GetNodeID(); nodeID != "" {
+		return "node:" + nodeID
+	}
+	if url := issue.GetURL(); url != "" {
+		return "url:" + url
+	}
+	if number := issue.GetNumber(); number != 0 {
+		return fmt.Sprintf("number:%d", number)
+	}
+	return ""
 }
