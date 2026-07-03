@@ -28,12 +28,22 @@ func (f *IssueFetcher) FetchIssues(ctx context.Context, owner, repo string, sinc
 	}
 
 	var allIssues []*github.Issue
+	seenIssueIDs := make(map[int64]struct{})
 	for {
-		issues, resp, err := f.client.Issues.ListByRepository(ctx, owner, repo, opt)
+		issues, resp, err := f.client.Issues.ListByRepo(ctx, owner, repo, opt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to list issues: %w", err)
 		}
-		allIssues = append(allIssues, issues...)
+		for _, issue := range issues {
+			id := issue.GetID()
+			if id != 0 {
+				if _, seen := seenIssueIDs[id]; seen {
+					continue
+				}
+				seenIssueIDs[id] = struct{}{}
+			}
+			allIssues = append(allIssues, issue)
+		}
 		if resp.NextPage == 0 {
 			break
 		}
