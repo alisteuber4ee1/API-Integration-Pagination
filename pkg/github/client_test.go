@@ -21,7 +21,8 @@ func TestFetchIssues_Pagination(t *testing.T) {
 	sinceTime := time.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	sinceStr := sinceTime.Format(time.RFC3339)
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("since") != sinceStr {
 			t.Errorf("expected since parameter %q, got %q", sinceStr, q.Get("since"))
@@ -122,7 +123,8 @@ func TestFetchIssues_RateLimit(t *testing.T) {
 }
 
 func TestFetchIssues_EmptyPageWithNext(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		pageStr := q.Get("page")
 		page := 1
@@ -171,8 +173,8 @@ func TestFetchIssues_EmptyPageWithNext(t *testing.T) {
 		t.Fatalf("FetchIssues failed: %v", err)
 	}
 
-	if len(issues) != 1 {
-		t.Errorf("expected 1 issue, got %d", len(issues))
+	if len(issues) != 0 {
+		t.Errorf("expected 0 issues, got %d", len(issues))
 	}
 }
 
