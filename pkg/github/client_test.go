@@ -206,3 +206,31 @@ func TestFetchIssues_Integration(t *testing.T) {
 
 	t.Logf("Successfully fetched %d issues", len(issues))
 }
+
+func TestFetchIssues_StagnantPageTermination(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		issues := []*github.Issue{
+			{ID: github.Int64(10), Title: github.String("Issue 10")},
+		}
+		linkHeader := fmt.Sprintf("<%s?page=1>; rel=\"next\"", server.URL+r.URL.Path)
+		w.Header().Set("Link", linkHeader)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(issues)
+	}))
+	defer server.Close()
+
+	httpClient := server.Client()
+	client := github.NewClient(httpClient)
+	baseURL, _ := url.Parse(server.URL + "/")
+	client.BaseURL = baseURL
+
+	fetcher := NewIssueFetcher(client)
+	issues, err := fetcher.FetchIssues(context.Background(), "owner", "repo", time.Now(), 2)
+	if err != nil {
+		t.Fatalf("FetchIssues failed: %v", err)
+	}
+
+	if len(issues) != 1 {
+		t.Errorf("expected 1 issue without infinite loop, got %d", len(issues))
+	}
+}
