@@ -34,9 +34,17 @@ func (f *IssueFetcher) FetchIssues(ctx context.Context, owner, repo string, sinc
 			return nil, fmt.Errorf("failed to list issues: %w", err)
 		}
 		allIssues = append(allIssues, issues...)
-		if resp.NextPage == 0 {
+		
+		// Guard against nil response, terminal page, or stagnant next page loop
+		if resp == nil || resp.NextPage == 0 || (opt.Page > 0 && resp.NextPage <= opt.Page) {
 			break
 		}
+		
+		// If an empty page is returned, terminate pagination
+		if len(issues) == 0 {
+			break
+		}
+		
 		opt.Page = resp.NextPage
 	}
 	return allIssues, nil
