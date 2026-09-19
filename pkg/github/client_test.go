@@ -21,7 +21,8 @@ func TestFetchIssues_Pagination(t *testing.T) {
 	sinceTime := time.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	sinceStr := sinceTime.Format(time.RFC3339)
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("since") != sinceStr {
 			t.Errorf("expected since parameter %q, got %q", sinceStr, q.Get("since"))
@@ -96,7 +97,8 @@ func TestFetchIssues_Pagination(t *testing.T) {
 }
 
 func TestFetchIssues_RateLimit(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-RateLimit-Limit", "60")
 		w.Header().Set("X-RateLimit-Remaining", "0")
 		w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(1*time.Hour).Unix(), 10))
@@ -122,7 +124,8 @@ func TestFetchIssues_RateLimit(t *testing.T) {
 }
 
 func TestFetchIssues_EmptyPageWithNext(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		pageStr := q.Get("page")
 		page := 1
